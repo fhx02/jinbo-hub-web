@@ -134,12 +134,39 @@
     .tag.bad { background: #3a1f24; color: #ffb4b8; }
     .tag.warn { background: #3a3018; color: #ffd980; }
     .status { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+    #gate {
+      position: fixed; inset: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(8,12,16,0.92);
+    }
+    #gate .box {
+      width: min(380px, calc(100% - 32px));
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 22px 20px;
+    }
+    #gate h2 { margin: 0 0 8px; font-size: 18px; }
+    #gate p { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+    #gate input { width: 100%; margin-bottom: 12px; }
+    #gateErr { color: var(--bad); min-height: 18px; font-size: 13px; margin-bottom: 8px; }
+    body.locked #app { visibility: hidden; }
     @media (max-width: 900px) {
       .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
   </style>
 </head>
-<body>
+<body class="locked">
+  <div id="gate">
+    <div class="box">
+      <h2>访问验证</h2>
+      <p>公网只读页，请输入访问密码。</p>
+      <div id="gateErr"></div>
+      <input id="gatePw" type="password" placeholder="访问密码" autocomplete="current-password" />
+      <button class="primary" id="gateBtn" style="width:100%">进入</button>
+    </div>
+  </div>
+  <div id="app">
   <header>
     <h1>禁播巡查 · 公网只读</h1>
     <p>公网只读页：结论 / 导出 / 留言。不含本机操控。</p>
@@ -167,6 +194,7 @@
     <div class="status" id="interventionHint"></div>
     <div class="status" id="status"></div>
   </main>
+  </div>
   <script src="./hub.js"></script>
 </body>
 </html>

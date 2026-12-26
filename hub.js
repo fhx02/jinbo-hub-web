@@ -1,9 +1,60 @@
 const SUPABASE_URL = "https://blorkoavsvvbzytcznss.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_rB3bV6xIz745B0j9_4iKUg_X4TOvqJn";
+// 访问密码的 SHA-256（防随便看源码扫到明文；仍非强安全，只挡顺手点开）
+const HUB_PASS_SHA256 = "83da12cf5c8632933bf0eabcbe5b65252036a11c2b0bb786019f16141dc7095d";
+const HUB_AUTH_KEY = "jinbo-hub-auth-v1";
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let rows = [];
 let run = null;
+
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function unlockHub(password) {
+  const hex = await sha256Hex(String(password || ""));
+  if (hex !== HUB_PASS_SHA256) return false;
+  sessionStorage.setItem(HUB_AUTH_KEY, hex);
+  document.body.classList.remove("locked");
+  const gate = document.getElementById("gate");
+  if (gate) gate.style.display = "none";
+  return true;
+}
+
+function isHubUnlocked() {
+  return sessionStorage.getItem(HUB_AUTH_KEY) === HUB_PASS_SHA256;
+}
+
+async function ensureHubAuth() {
+  if (isHubUnlocked()) {
+    document.body.classList.remove("locked");
+    const gate = document.getElementById("gate");
+    if (gate) gate.style.display = "none";
+    return true;
+  }
+  return new Promise((resolve) => {
+    const btn = document.getElementById("gateBtn");
+    const input = document.getElementById("gatePw");
+    const err = document.getElementById("gateErr");
+    const tryUnlock = async () => {
+      const ok = await unlockHub(input.value);
+      if (!ok) {
+        err.textContent = "密码不对";
+        input.select();
+        return;
+      }
+      err.textContent = "";
+      resolve(true);
+    };
+    btn.addEventListener("click", tryUnlock);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") tryUnlock();
+    });
+    input.focus();
+  });
+}
 
 function shotUrl(shotPath) {
   if (!shotPath) return "";
@@ -190,6 +241,8 @@ document.getElementById("btnExportAll").addEventListener("click", () => {
   download("jinbo-all-" + day + ".csv", toCsv(videos), "text/csv;charset=utf-8");
 });
 
-load().catch((e) => {
-  document.getElementById("conclusion").textContent = "加载失败：" + e.message;
-});
+ensureHubAuth()
+  .then(() => load())
+  .catch((e) => {
+    document.getElementById("conclusion").textContent = "加载失败：" + e.message;
+  });
