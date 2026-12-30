@@ -165,6 +165,7 @@ async function load() {
     .from("problem_videos")
     .select("*")
     .eq("machine_id", "computer-b")
+    .eq("day", run ? run.day : "1970-01-01")
     .order("kind", { ascending: true })
     .limit(1000);
   if (videoErr) throw videoErr;
